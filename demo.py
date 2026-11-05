@@ -13,12 +13,12 @@ meaningful behavior. If your problem is chess playing, for example, you might sh
 algorithm and one player uses another. If your problem is snake, you might show game long enough for the player to eat two apples or die
 (whichever comes first).
 '''
-print("Random Agents playing")
-demoMancala = prb.Game(prb.Mancala(), alg.RandomAgent(),alg.RandomAgent())
-demoMancala.playGame()
+#print("Random Agents playing")
+#demoMancala = prb.Game(prb.Mancala(), alg.RandomAgent(),alg.RandomAgent())
+#demoMancala.playGame()
 
-#Initial minimax algorithm, no genetically-optimized evaluation function
-print("Minimax (bottom) playing against Random Agent (top)")
+#Initial minimax algorithm vs random agent, no genetically-optimized evaluation function
+print("Initial Minimax (no optimized eval func) (bottom of board) playing against Random Agent (top of board)")
 demoMancala = prb.Game(prb.Mancala(), alg.Minimax(),alg.RandomAgent())
 demoMancala.playGame()
 
