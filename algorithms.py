@@ -4,6 +4,7 @@ This file will contain implementations of each algorithm/agent type.
 import random
 import sys
 import math
+import numpy as np
 
 class RandomAgent:
   def __str__(self):
@@ -78,8 +79,15 @@ class Human:
         return moves[random.randrange(len(moves))]
 
 class Minimax:
+    def __init__(self, depth = 2, weights = None):
+      self.depth = depth
+      if weights == None:
+        self.weights = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] #need to make sure they're always floats
+      else: self.weights = weights
+
+    
     def __str__(self):
-      return "Minimax"
+      return f"Minimax (depth {self.depth})"
     
     def getMove(self, problem):
       player_to_max = problem.turn #Figure out which side we're on (that we want to max)
@@ -118,11 +126,12 @@ class Minimax:
 
       #Not terminal, check depth
       if depth >= 3:
+        utility = self.getUtility(state, player_to_max, self.weights)
         #run evaluation function TODO, this one is temporary
-        if player_to_max == 0:
-          utility = state[6] - state[13]
-        else: #player is 1
-          utility = state[13] - state[6]
+        #if player_to_max == 0:
+        #  utility = state[6] - state[13]
+        #else: #player is 1
+        #  utility = state[13] - state[6]
         return utility
 
       #Not at depth limit, run more recursion
@@ -156,10 +165,11 @@ class Minimax:
       #Not terminal, check depth
       if depth >= 3:
         #run evaluation function TODO, this one is temporary
-        if player_to_max == 0:
-          utility = state[6] - state[13]
-        else: #player is 1
-          utility = state[13] - state[6]
+        utility = self.getUtility(state, player_to_max, self.weights)
+        #if player_to_max == 0:
+        #  utility = state[6] - state[13]
+        #else: #player is 1
+        #  utility = state[13] - state[6]
         return utility
 
       #Not at depth limit, run more recursion
@@ -176,3 +186,99 @@ class Minimax:
         if beta <= alpha:
            return beta
       return beta
+
+    def getUtility(self, state, player_to_max, weights):
+        my_side = [0,1,2,3,4,5]
+        other_side = [7,8,9,10,11,12]
+        store = 6
+        other_store = 13
+        if player_to_max == 1:
+          my_side = [7,8,9,10,11,12]
+          other_side = [0,1,2,3,4,5]
+          store = 13
+          other_store = 6
+
+        my_store = state[store]
+        other_store = state[other_store]
+
+        #Total marbles on my side
+        my_tot_marbs = sum(state[my_side])
+        
+        #Potential extra turns
+        extra_turn_potential = 0
+        for spot in my_side:
+          if state[spot] == store - spot:
+            extra_turn_potential += 1
+
+        #Average marbles in each 
+        average_marbs = 0
+        total = sum(state[my_side]) #Does this work?
+        average_marbs = total / 6
+
+        #Empty spots that I can get to
+        accessible_empty_spots = 0
+        for spot in my_side:
+          if state[spot] == 0:
+            for other_spot in my_side:
+              if state[other_spot] == abs(other_spot - spot): #Right distance away
+                accessible_empty_spots += 1
+
+        #How many total empty pits
+        empty_spots = 0
+        for spot in my_side:
+          if state[spot] == 0:
+            empty_spots += 1
+
+        #Largest pit
+        largest_pit = max(state[my_side])
+
+        #How many of my marbles could they capture
+        capture_risk_count = 0
+        for spot in other_side:
+          if state[spot] == 0:
+            for other_spot in other_side:
+              if state[other_spot] == abs(other_spot - spot): #Right distance away
+                my_spot = 12 - spot
+                capture_risk_count += state[my_spot]
+
+        utility = my_store * weights[0] \
+          - other_store * weights[1] \
+            + my_tot_marbs * weights[2] \
+              + extra_turn_potential * weights[3] \
+                + average_marbs + weights[4] \
+                  + accessible_empty_spots * weights[5] \
+                    + empty_spots * weights[6] \
+                      + largest_pit * weights[7] \
+                        - capture_risk_count * weights[8]
+
+        return utility
+
+class GeneticAlgo:
+  POP_SIZE = 20
+  GENERATIONS = 100
+  CROSSOVER_PROB = 0.9
+  MUTATION_PROB = 0
+  X_MIN = -1.0
+  X_MAX = 1.0
+  NUM_WEIGHTS_NEEDED = 8
+  random.seed(27)
+
+
+  def selection(chroms):
+    winners = None
+    return winners
+
+  def recombination(chroms):
+    new_chroms = None
+    return new_chroms
+
+  def mutation(chroms):
+    return None
+
+  def graph_fitness(chroms):
+    return None
+
+  chroms = np.random.rand(POP_SIZE, NUM_WEIGHTS_NEEDED)
+  chroms[:, 0] = 1.0
+  print(chroms)
+      
