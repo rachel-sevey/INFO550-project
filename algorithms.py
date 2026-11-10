@@ -5,6 +5,7 @@ import random
 import sys
 import math
 import numpy as np
+import problems as prb
 
 class RandomAgent:
   def __str__(self):
@@ -254,31 +255,67 @@ class Minimax:
         return utility
 
 class GeneticAlgo:
-  POP_SIZE = 20
-  GENERATIONS = 100
-  CROSSOVER_PROB = 0.9
-  MUTATION_PROB = 0
-  X_MIN = -1.0
-  X_MAX = 1.0
-  NUM_WEIGHTS_NEEDED = 8
-  random.seed(27)
+  def __init__(self, verbose=True):
+    self.verbose = verbose
+    self.POP_SIZE = 20 #NEED TO INCREASE LOTS
+    self.GENERATIONS = 100
+    self.CROSSOVER_PROB = 0.9
+    self.MUTATION_PROB = 0
+    self.X_MIN = -1.0
+    self.X_MAX = 1.0
+    NUM_WEIGHTS_NEEDED = 8
+    random.seed(27)
 
+    chroms = np.random.rand(self.POP_SIZE, NUM_WEIGHTS_NEEDED)
+    chroms[:, 0] = 1.0
+    print(chroms)
 
-  def selection(chroms):
+    self.chroms = chroms
+
+  def get_fitness(self, chrom):
+    score = []
+    games = 10
+    tot_marbs_0 = 0
+    tot_marbs_1 = 0
+    player_0 = Minimax(weights=chrom)
+    player_1 = Minimax()
+    for i in range(int(games/2)):
+        demoMancala = prb.Game(prb.Mancala(), player_0, player_1, verbose = False)
+        winner, marbs_0, marbs_1 = demoMancala.playGame()
+        score.append(winner)
+        tot_marbs_0 += marbs_0
+        tot_marbs_1 += marbs_1
+        #Swap to remove first-player effect
+        demoMancala_switch = prb.Game(prb.Mancala(), player_1, player_0, verbose = False)
+        winner, marbs_0, marbs_1 = demoMancala_switch.playGame()
+        if winner == -1: #Tie, no swap necessary
+            score.append(winner)
+        else:
+            winner = abs(winner - 1)
+            score.append(winner)
+        tot_marbs_0 += marbs_1
+        tot_marbs_1 += marbs_0
+
+    return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in 10 games. 
+
+  def selection(self):
     winners = None
     return winners
 
-  def recombination(chroms):
+  def recombination(self):
     new_chroms = None
     return new_chroms
 
-  def mutation(chroms):
+  def mutation(self):
     return None
 
-  def graph_fitness(chroms):
+  def graph_fitness(self):
     return None
 
-  chroms = np.random.rand(POP_SIZE, NUM_WEIGHTS_NEEDED)
-  chroms[:, 0] = 1.0
-  print(chroms)
+  def run_algo(self):
+    #for generation in range(self.GENERATIONS):
+    return None
+
+
+  
       
