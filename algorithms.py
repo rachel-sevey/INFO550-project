@@ -6,6 +6,7 @@ import sys
 import math
 import numpy as np
 import problems as prb
+import matplotlib.pyplot as plt
 
 class RandomAgent:
   def __str__(self):
@@ -80,11 +81,9 @@ class Human:
         return moves[random.randrange(len(moves))]
 
 class Minimax:
-    def __init__(self, depth = 2, weights = None):
+    def __init__(self, depth = 2, weights = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]):
       self.depth = depth
-      if weights == None:
-        self.weights = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] #need to make sure they're always floats
-      else: self.weights = weights
+      self.weights = weights
 
     
     def __str__(self):
@@ -258,14 +257,14 @@ class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
     self.POP_SIZE = 20 #NEED TO INCREASE LOTS
-    self.GENERATIONS = 100
+    self.GENERATIONS = 3
     self.CROSSOVER_PROB = 0.9
     self.MUTATION_PROB = 0
     self.X_MIN = -1.0
     self.X_MAX = 1.0
     self.BEST_FITNESS_HISTORY = []
     self.AVG_FITNESS_HISTORY = []
-    NUM_WEIGHTS_NEEDED = 8
+    NUM_WEIGHTS_NEEDED = 9
     random.seed(27)
 
     chroms = np.random.rand(self.POP_SIZE, NUM_WEIGHTS_NEEDED)
@@ -310,7 +309,8 @@ class GeneticAlgo:
 
     indices_best_fitness = np.argsort(fitness_scores)[::-1]
     top_chroms = []
-    for i in len(self.chroms/2):
+    count_half = len(self.chroms) // 2
+    for i in range(count_half):
       top_chroms.append(self.chroms[indices_best_fitness[i]])
 
     return top_chroms
@@ -323,11 +323,24 @@ class GeneticAlgo:
     return None
 
   def graph_fitness(self):
+    fig, axes = plt.subplots(2, 1)
+    axes[0].plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'blue')
+    axes[0].set_title("Average fitness score at each generation")
+    axes[0].set_xlabel("Generation")
+    axes[0].set_ylabel("Average fitness")
+    axes[1].plot(self.BEST_FITNESS_HISTORY, marker = 'o', color = 'red')
+    axes[1].set_title("Best fitness score at each generation")
+    axes[1].set_xlabel("Generation")
+    axes[1].set_ylabel("Best fitness score")
+    plt.tight_layout()
+    plt.savefig("Evol_fitness.jpg")
     return None
 
   def run_algo(self):
     for generation in range(self.GENERATIONS):
       self.chroms = self.selection()
+      print(self.chroms)
+    self.graph_fitness()
     return None
 
 
