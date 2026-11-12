@@ -263,11 +263,13 @@ class GeneticAlgo:
     self.MUTATION_PROB = 0
     self.X_MIN = -1.0
     self.X_MAX = 1.0
+    self.BEST_FITNESS_HISTORY = []
+    self.AVG_FITNESS_HISTORY = []
     NUM_WEIGHTS_NEEDED = 8
     random.seed(27)
 
     chroms = np.random.rand(self.POP_SIZE, NUM_WEIGHTS_NEEDED)
-    chroms[:, 0] = 1.0
+    chroms[:, 0] = 1.0 #Weight of one's own store always set to one for normalization
     print(chroms)
 
     self.chroms = chroms
@@ -299,8 +301,19 @@ class GeneticAlgo:
     return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in 10 games. 
 
   def selection(self):
-    winners = None
-    return winners
+    fitness_scores = []
+    for chrom in self.chroms:
+      fitness = self.get_fitness(chrom)
+      fitness_scores.append(fitness)
+    self.BEST_FITNESS_HISTORY.append(np.max(fitness_scores))
+    self.AVG_FITNESS_HISTORY.append(np.mean(fitness_scores))
+
+    indices_best_fitness = np.argsort(fitness_scores)[::-1]
+    top_chroms = []
+    for i in len(self.chroms/2):
+      top_chroms.append(self.chroms[indices_best_fitness[i]])
+
+    return top_chroms
 
   def recombination(self):
     new_chroms = None
@@ -313,7 +326,8 @@ class GeneticAlgo:
     return None
 
   def run_algo(self):
-    #for generation in range(self.GENERATIONS):
+    for generation in range(self.GENERATIONS):
+      self.chroms = self.selection()
     return None
 
 
