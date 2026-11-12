@@ -82,17 +82,17 @@ class Human:
 
 class Minimax:
     def __init__(self, depth = 2, weights = [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]):
-      self.depth = depth
+      self.end_depth = depth
       self.weights = weights
 
     
     def __str__(self):
-      return f"Minimax (depth {self.depth})"
+      return f"Minimax (depth {self.end_depth})"
     
     def getMove(self, problem):
       player_to_max = problem.turn #Figure out which side we're on (that we want to max)
       turn = problem.turn #Use this to take turns
-      depth = 1
+      current_depth = 1
       alpha = -math.inf
       beta = math.inf
 
@@ -105,16 +105,16 @@ class Minimax:
         new_state, extraMove, new_turn =  problem.getSuccessor(m, turn, state_copy)
         #Call min unless extraMove
         if extraMove == True:
-          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, depth - 1, alpha, beta))
+          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, current_depth - 1, alpha, beta))
         else:
-          utility = (self.minValue(problem, new_state, player_to_max, new_turn, depth, alpha, beta))
+          utility = (self.minValue(problem, new_state, player_to_max, new_turn, current_depth, alpha, beta))
         alpha = max(alpha, utility)
         if utility > max_utility:
           max_utility = utility
           best_move = m
       return best_move
 
-    def maxValue(self, problem, state, player_to_max, turn, depth, alpha, beta):
+    def maxValue(self, problem, state, player_to_max, turn, current_depth, alpha, beta):
       if problem.isTerminal(state) == True:
         winner = problem.getWinner(state)
         #See if we're the winner
@@ -125,34 +125,28 @@ class Minimax:
         else: return 0
 
       #Not terminal, check depth
-      if depth >= 3:
-        utility = self.getUtility(state, player_to_max, self.weights)
-        #run evaluation function TODO, this one is temporary
-        #if player_to_max == 0:
-        #  utility = state[6] - state[13]
-        #else: #player is 1
-        #  utility = state[13] - state[6]
-        return utility
+      if current_depth >= self.end_depth:
+        return self.getUtility(state, player_to_max, self.weights)
 
       #Not at depth limit, run more recursion
       moves = problem.getLegalMoves(turn, state)
       
-      depth +=1
+      current_depth +=1
       for m in moves:
         state_copy = state.copy()
         new_state, extraMove, new_turn =  problem.getSuccessor(m, turn, state_copy)
 
         if extraMove == True:
-          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, depth - 1, alpha, beta)) #Extra move doesn't count
+          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, current_depth - 1, alpha, beta)) #Extra move doesn't count
         else:
-          utility = (self.minValue(problem, new_state, player_to_max, new_turn, depth, alpha, beta))
+          utility = (self.minValue(problem, new_state, player_to_max, new_turn, current_depth, alpha, beta))
 
         alpha = max(utility, alpha)
         if alpha >= beta:
           return alpha
       return alpha
        
-    def minValue(self, problem, state, player_to_max, turn, depth, alpha, beta):
+    def minValue(self, problem, state, player_to_max, turn, current_depth, alpha, beta):
       if problem.isTerminal(state) == True:
         winner = problem.getWinner(state)
         #See if the other player won
@@ -163,25 +157,20 @@ class Minimax:
         else: return 0
 
       #Not terminal, check depth
-      if depth >= 3:
-        #run evaluation function TODO, this one is temporary
-        utility = self.getUtility(state, player_to_max, self.weights)
-        #if player_to_max == 0:
-        #  utility = state[6] - state[13]
-        #else: #player is 1
-        #  utility = state[13] - state[6]
-        return utility
+      if current_depth >= self.end_depth:
+        return self.getUtility(state, player_to_max, self.weights)
+
 
       #Not at depth limit, run more recursion
       moves = problem.getLegalMoves(turn, state)
-      depth +=1
+      current_depth +=1
       for m in moves:
         state_copy = state.copy()
         new_state, extraMove, new_turn =  problem.getSuccessor(m, turn, state_copy)
         if extraMove == True:
-          utility = (self.minValue(problem, new_state, player_to_max, new_turn, depth - 1, alpha, beta)) #Extra move doesn't count
+          utility = (self.minValue(problem, new_state, player_to_max, new_turn, current_depth - 1, alpha, beta)) #Extra move doesn't count
         else:
-          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, depth, alpha, beta))
+          utility = (self.maxValue(problem, new_state, player_to_max, new_turn, current_depth, alpha, beta))
         beta = min(utility, beta)
         if beta <= alpha:
            return beta
@@ -212,8 +201,10 @@ class Minimax:
 
         #Average marbles in each 
         average_marbs = 0
-        total = sum(state[my_side]) #Does this work?
-        average_marbs = total / 6
+        total = sum(state[my_side])
+        pits_with_marbs = np.count_nonzero(state[my_side])
+        if pits_with_marbs > 0:
+          average_marbs = total / pits_with_marbs
 
         #Empty spots that I can get to
         accessible_empty_spots = 0
@@ -245,7 +236,7 @@ class Minimax:
           - other_store * weights[1] \
             + my_tot_marbs * weights[2] \
               + extra_turn_potential * weights[3] \
-                + average_marbs + weights[4] \
+                + average_marbs * weights[4] \
                   + accessible_empty_spots * weights[5] \
                     + empty_spots * weights[6] \
                       + largest_pit * weights[7] \
@@ -256,19 +247,22 @@ class Minimax:
 class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
-    self.POP_SIZE = 20 #NEED TO INCREASE LOTS
+    self.POP_SIZE = 10 #NEED TO INCREASE LOTS
     self.GENERATIONS = 3
     self.CROSSOVER_PROB = 0.9
     self.MUTATION_PROB = 0
-    self.X_MIN = -1.0
-    self.X_MAX = 1.0
+    self.X_MIN = 0
+    self.X_MAX = 0.5
     self.BEST_FITNESS_HISTORY = []
     self.AVG_FITNESS_HISTORY = []
+    self.ALL_FITNESS_HISTORY = []
     NUM_WEIGHTS_NEEDED = 9
-    random.seed(27)
-
-    chroms = np.random.rand(self.POP_SIZE, NUM_WEIGHTS_NEEDED)
-    chroms[:, 0] = 1.0 #Weight of one's own store always set to one for normalization
+    rng = np.random.default_rng(27)
+    chroms = []
+    for i in range(self.POP_SIZE):
+      chroms.append(rng.uniform(self.X_MIN, self.X_MAX, NUM_WEIGHTS_NEEDED))
+      chroms[i][0] = 1.0
+    #chroms[:, 0] = 1.0 #Weight of one's own store always set to one for normalization
     print(chroms)
 
     self.chroms = chroms
@@ -278,7 +272,7 @@ class GeneticAlgo:
     games = 10
     tot_marbs_0 = 0
     tot_marbs_1 = 0
-    player_0 = Minimax(weights=chrom)
+    player_0 = Minimax(depth=2, weights=chrom)
     player_1 = Minimax()
     for i in range(int(games/2)):
         demoMancala = prb.Game(prb.Mancala(), player_0, player_1, verbose = False)
@@ -297,15 +291,23 @@ class GeneticAlgo:
         tot_marbs_0 += marbs_1
         tot_marbs_1 += marbs_0
 
+        #print(f"{player_0} won {score.count(0)} times")
+        #print(f"{player_1} won {score.count(1)} times")
+        #print(f"Agents tied {score.count(-1)} times")
+        #print(f"Average marbles won by {player_0}: {tot_marbs_0 / games}")
+        #print(f"Average marbles won by {player_1}: {tot_marbs_1 / games}")
+
     return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in 10 games. 
 
-  def selection(self):
+  def selection(self, generation):
     fitness_scores = []
     for chrom in self.chroms:
       fitness = self.get_fitness(chrom)
       fitness_scores.append(fitness)
     self.BEST_FITNESS_HISTORY.append(np.max(fitness_scores))
     self.AVG_FITNESS_HISTORY.append(np.mean(fitness_scores))
+    for i in fitness_scores:
+      self.ALL_FITNESS_HISTORY.append((generation, i))
 
     indices_best_fitness = np.argsort(fitness_scores)[::-1]
     top_chroms = []
@@ -323,22 +325,24 @@ class GeneticAlgo:
     return None
 
   def graph_fitness(self):
-    fig, axes = plt.subplots(2, 1)
-    axes[0].plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'blue')
-    axes[0].set_title("Average fitness score at each generation")
-    axes[0].set_xlabel("Generation")
-    axes[0].set_ylabel("Average fitness")
-    axes[1].plot(self.BEST_FITNESS_HISTORY, marker = 'o', color = 'red')
-    axes[1].set_title("Best fitness score at each generation")
-    axes[1].set_xlabel("Generation")
-    axes[1].set_ylabel("Best fitness score")
+    gen, fit = zip(*self.ALL_FITNESS_HISTORY)
+    plt.scatter(gen, fit, alpha = 0.2, color = 'gray')
+
+    plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'blue', label = 'average fitness')
+    plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'red', label = 'best fitness')
+
+    plt.title("Average fitness score at each generation")
+    plt.xlabel("Generation")
+    plt.ylabel("Fitness")
+    plt.legend()
+
     plt.tight_layout()
     plt.savefig("Evol_fitness.jpg")
     return None
 
   def run_algo(self):
     for generation in range(self.GENERATIONS):
-      self.chroms = self.selection()
+      self.chroms = self.selection(generation)
       print(self.chroms)
     self.graph_fitness()
     return None
