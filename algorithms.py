@@ -247,9 +247,9 @@ class Minimax:
 class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
-    self.POP_SIZE = 20 #NEED TO INCREASE LOTS
-    self.GENERATIONS = 3
-    self.MUTATION_PROB = 0
+    self.POP_SIZE = 30 #NEED TO INCREASE LOTS
+    self.GENERATIONS = 4
+    self.MUTATION_PROB = 0.5
     self.X_MIN = 0
     self.X_MAX = 0.5
     self.BEST_FITNESS_HISTORY = []
@@ -272,7 +272,7 @@ class GeneticAlgo:
     tot_marbs_0 = 0
     tot_marbs_1 = 0
     player_0 = Minimax(depth=2, weights=chrom)
-    player_1 = Minimax()
+    player_1 = Minimax(depth=3)
     for i in range(int(games/2)):
         demoMancala = prb.Game(prb.Mancala(), player_0, player_1, verbose = False)
         winner, marbs_0, marbs_1 = demoMancala.playGame()
@@ -308,7 +308,7 @@ class GeneticAlgo:
     for i in range(count_half):
       top_chroms.append(self.chroms[indices_best_fitness[i]])
 
-    return top_chroms
+    return top_chroms, indices_best_fitness
 
   def recombination(self):
     chroms_needed = self.POP_SIZE - len(self.chroms)
@@ -320,16 +320,28 @@ class GeneticAlgo:
       children.append(parent_1[:cut_spot] + parent_2[cut_spot:])
       self.chroms = parents + children
 
-  def mutation(self):
-    return None
+  def mutation(self, indices_best_fitness):
+    print(indices_best_fitness)
+    print('\n\n')
+
+    mutate_number = int(len(self.chroms) * self.MUTATION_PROB)
+    mutation_indices = random.sample(range(len(self.chroms)), k = mutate_number)
+    print("TO MUTATE:", mutation_indices)
+    for chrom_index in mutation_indices:
+      if chrom_index not in indices_best_fitness:
+        chrom = self.chroms[chrom_index]
+        added_weight = random.randint(-5, 5) / 10
+        mut_spot = random.randint(1, self.NUM_WEIGHTS_NEEDED - 1)
+        chrom[mut_spot] += added_weight
+
 
   def graph_fitness(self):
     gen, fit = zip(*self.ALL_FITNESS_HISTORY)
     
     plt.scatter(gen, fit, alpha = 0.2, color = 'gray')
 
-    plt.plot(self.BEST_FITNESS_HISTORY, marker = 'o', color = 'blue', label = 'average fitness')
-    plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'red', label = 'best fitness')
+    plt.plot(self.BEST_FITNESS_HISTORY, marker = 'o', color = 'blue', label = 'best fitness')
+    plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'red', label = 'average fitness')
 
     plt.title("Fitness scores at each generation")
     plt.xlabel("Generation")
@@ -342,9 +354,11 @@ class GeneticAlgo:
 
   def run_algo(self):
     for generation in range(self.GENERATIONS):
-      self.chroms = self.selection(generation)
+      self.chroms, indices_best_fitness = self.selection(generation)
       print(self.chroms)
+      self.mutation(indices_best_fitness[:3])
       self.recombination()
+    print(self.chroms[indices_best_fitness[0]])  
     self.graph_fitness()
     return None
 
