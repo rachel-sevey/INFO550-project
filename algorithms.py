@@ -247,20 +247,19 @@ class Minimax:
 class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
-    self.POP_SIZE = 10 #NEED TO INCREASE LOTS
+    self.POP_SIZE = 20 #NEED TO INCREASE LOTS
     self.GENERATIONS = 3
-    self.CROSSOVER_PROB = 0.9
     self.MUTATION_PROB = 0
     self.X_MIN = 0
     self.X_MAX = 0.5
     self.BEST_FITNESS_HISTORY = []
     self.AVG_FITNESS_HISTORY = []
     self.ALL_FITNESS_HISTORY = []
-    NUM_WEIGHTS_NEEDED = 9
+    self.NUM_WEIGHTS_NEEDED = 9
     rng = np.random.default_rng(27)
     chroms = []
     for i in range(self.POP_SIZE):
-      chroms.append(rng.uniform(self.X_MIN, self.X_MAX, NUM_WEIGHTS_NEEDED))
+      chroms.append(rng.uniform(self.X_MIN, self.X_MAX, self.NUM_WEIGHTS_NEEDED).tolist())
       chroms[i][0] = 1.0
     #chroms[:, 0] = 1.0 #Weight of one's own store always set to one for normalization
     print(chroms)
@@ -291,12 +290,6 @@ class GeneticAlgo:
         tot_marbs_0 += marbs_1
         tot_marbs_1 += marbs_0
 
-        #print(f"{player_0} won {score.count(0)} times")
-        #print(f"{player_1} won {score.count(1)} times")
-        #print(f"Agents tied {score.count(-1)} times")
-        #print(f"Average marbles won by {player_0}: {tot_marbs_0 / games}")
-        #print(f"Average marbles won by {player_1}: {tot_marbs_1 / games}")
-
     return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in 10 games. 
 
   def selection(self, generation):
@@ -318,20 +311,27 @@ class GeneticAlgo:
     return top_chroms
 
   def recombination(self):
-    new_chroms = None
-    return new_chroms
+    chroms_needed = self.POP_SIZE - len(self.chroms)
+    parents = list(self.chroms)
+    children = []
+    for _ in range(chroms_needed):
+      cut_spot = random.randint(2, self.NUM_WEIGHTS_NEEDED - 2)
+      parent_1, parent_2 = random.sample(parents, 2)
+      children.append(parent_1[:cut_spot] + parent_2[cut_spot:])
+      self.chroms = parents + children
 
   def mutation(self):
     return None
 
   def graph_fitness(self):
     gen, fit = zip(*self.ALL_FITNESS_HISTORY)
+    
     plt.scatter(gen, fit, alpha = 0.2, color = 'gray')
 
-    plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'blue', label = 'average fitness')
+    plt.plot(self.BEST_FITNESS_HISTORY, marker = 'o', color = 'blue', label = 'average fitness')
     plt.plot(self.AVG_FITNESS_HISTORY, marker = 'o', color = 'red', label = 'best fitness')
 
-    plt.title("Average fitness score at each generation")
+    plt.title("Fitness scores at each generation")
     plt.xlabel("Generation")
     plt.ylabel("Fitness")
     plt.legend()
@@ -344,6 +344,7 @@ class GeneticAlgo:
     for generation in range(self.GENERATIONS):
       self.chroms = self.selection(generation)
       print(self.chroms)
+      self.recombination()
     self.graph_fitness()
     return None
 
