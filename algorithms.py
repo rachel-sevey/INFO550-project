@@ -247,11 +247,11 @@ class Minimax:
 class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
-    self.POP_SIZE = 30 #NEED TO INCREASE LOTS
-    self.GENERATIONS = 4
-    self.MUTATION_PROB = 0.5
+    self.POP_SIZE = 300 #NEED TO INCREASE LOTS
+    self.GENERATIONS = 10
+    self.MUTATION_PROB = 0.25
     self.X_MIN = 0
-    self.X_MAX = 0.5
+    self.X_MAX = 0.9
     self.BEST_FITNESS_HISTORY = []
     self.AVG_FITNESS_HISTORY = []
     self.ALL_FITNESS_HISTORY = []
@@ -268,7 +268,7 @@ class GeneticAlgo:
 
   def get_fitness(self, chrom):
     score = []
-    games = 10
+    games = 4 #Mostly deterministic, just play one game from each starting side
     tot_marbs_0 = 0
     tot_marbs_1 = 0
     player_0 = Minimax(depth=2, weights=chrom)
@@ -290,18 +290,21 @@ class GeneticAlgo:
         tot_marbs_0 += marbs_1
         tot_marbs_1 += marbs_0
 
-    return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in 10 games. 
+    return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in all games. 
 
   def selection(self, generation):
     fitness_scores = []
     for chrom in self.chroms:
       fitness = self.get_fitness(chrom)
       fitness_scores.append(fitness)
+
+    #For graphing
     self.BEST_FITNESS_HISTORY.append(np.max(fitness_scores))
     self.AVG_FITNESS_HISTORY.append(np.mean(fitness_scores))
     for i in fitness_scores:
       self.ALL_FITNESS_HISTORY.append((generation, i))
 
+    #Keep the top half each round
     indices_best_fitness = np.argsort(fitness_scores)[::-1]
     top_chroms = []
     count_half = len(self.chroms) // 2
@@ -314,6 +317,8 @@ class GeneticAlgo:
     chroms_needed = self.POP_SIZE - len(self.chroms)
     parents = list(self.chroms)
     children = []
+
+    #Pick two random parents and random cut spot, make a baby
     for _ in range(chroms_needed):
       cut_spot = random.randint(2, self.NUM_WEIGHTS_NEEDED - 2)
       parent_1, parent_2 = random.sample(parents, 2)
@@ -321,16 +326,16 @@ class GeneticAlgo:
       self.chroms = parents + children
 
   def mutation(self, indices_best_fitness):
-    print(indices_best_fitness)
+    print(indices_best_fitness) #No mutation on the best-performing chroms
     print('\n\n')
 
     mutate_number = int(len(self.chroms) * self.MUTATION_PROB)
     mutation_indices = random.sample(range(len(self.chroms)), k = mutate_number)
     print("TO MUTATE:", mutation_indices)
     for chrom_index in mutation_indices:
-      if chrom_index not in indices_best_fitness:
+      if chrom_index not in indices_best_fitness: #Lowers mutation probability a bit, but not a big deal for large samples 
         chrom = self.chroms[chrom_index]
-        added_weight = random.randint(-5, 5) / 10
+        added_weight = random.randint(-2, 3) / 10
         mut_spot = random.randint(1, self.NUM_WEIGHTS_NEEDED - 1)
         chrom[mut_spot] += added_weight
 
@@ -358,7 +363,11 @@ class GeneticAlgo:
       print(self.chroms)
       self.mutation(indices_best_fitness[:3])
       self.recombination()
-    print(self.chroms[indices_best_fitness[0]])  
+
+    self.chroms, indices_best_fitness = self.selection(generation)
+    print(f"TOP WEIGHTS: {self.chroms[0]}")  
+    print(f"SECOND PLACE: {self.chroms[1]}")  
+    print(f"THIRD PLACE: {self.chroms[2]}")  
     self.graph_fitness()
     return None
 
