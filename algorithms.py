@@ -247,11 +247,11 @@ class Minimax:
 class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
-    self.POP_SIZE = 300 #NEED TO INCREASE LOTS
+    self.POP_SIZE = 200
     self.GENERATIONS = 10
-    self.MUTATION_PROB = 0.25
-    self.X_MIN = 0
-    self.X_MAX = 0.9
+    self.MUTATION_PROB = 0.15 #Mutation happens after the bottom half is discarded, before recomb, so this rate is halved. 
+    self.X_MIN = -0.2
+    self.X_MAX = 0.5
     self.BEST_FITNESS_HISTORY = []
     self.AVG_FITNESS_HISTORY = []
     self.ALL_FITNESS_HISTORY = []
@@ -261,41 +261,43 @@ class GeneticAlgo:
     for i in range(self.POP_SIZE):
       chroms.append(rng.uniform(self.X_MIN, self.X_MAX, self.NUM_WEIGHTS_NEEDED).tolist())
       chroms[i][0] = 1.0
-    #chroms[:, 0] = 1.0 #Weight of one's own store always set to one for normalization
-    print(chroms)
-
+      chroms[i][1] = 0 #Testing if opponents store matters
     self.chroms = chroms
 
-  def get_fitness(self, chrom):
+
+  def get_fitness(self, chrom, opponents):
     score = []
-    games = 4 #Mostly deterministic, just play one game from each starting side
+    games = 2 #Mostly deterministic, just play one game from each starting side
     tot_marbs_0 = 0
     tot_marbs_1 = 0
+  
+    opposing_players = [Minimax(depth=4), Minimax(depth=3, weights=opponents[0]), Minimax(depth=3, weights=opponents[1]), Minimax(depth=3, weights=opponents[2])]
+    
     player_0 = Minimax(depth=2, weights=chrom)
-    player_1 = Minimax(depth=3)
-    for i in range(int(games/2)):
-        demoMancala = prb.Game(prb.Mancala(), player_0, player_1, verbose = False)
-        winner, marbs_0, marbs_1 = demoMancala.playGame()
-        score.append(winner)
-        tot_marbs_0 += marbs_0
-        tot_marbs_1 += marbs_1
-        #Swap to remove first-player effect
-        demoMancala_switch = prb.Game(prb.Mancala(), player_1, player_0, verbose = False)
-        winner, marbs_0, marbs_1 = demoMancala_switch.playGame()
-        if winner == -1: #Tie, no swap necessary
-            score.append(winner)
-        else:
-            winner = abs(winner - 1)
-            score.append(winner)
-        tot_marbs_0 += marbs_1
-        tot_marbs_1 += marbs_0
+    for player_1 in opposing_players:
+      for i in range(int(games/2)):
+          demoMancala = prb.Game(prb.Mancala(), player_0, player_1, verbose = False)
+          winner, marbs_0, marbs_1 = demoMancala.playGame()
+          score.append(winner)
+          tot_marbs_0 += marbs_0
+          tot_marbs_1 += marbs_1
+          #Swap to remove first-player effect
+          demoMancala_switch = prb.Game(prb.Mancala(), player_1, player_0, verbose = False)
+          winner, marbs_0, marbs_1 = demoMancala_switch.playGame()
+          if winner == -1: #Tie, no swap necessary
+              score.append(winner)
+          else:
+              winner = abs(winner - 1)
+              score.append(winner)
+          tot_marbs_0 += marbs_1
+          tot_marbs_1 += marbs_0
 
     return tot_marbs_0 - tot_marbs_1 #Fitness is how many more marbles it got in all games. 
 
-  def selection(self, generation):
+  def selection(self, generation, opponents):
     fitness_scores = []
     for chrom in self.chroms:
-      fitness = self.get_fitness(chrom)
+      fitness = self.get_fitness(chrom, opponents)
       fitness_scores.append(fitness)
 
     #For graphing
@@ -335,7 +337,7 @@ class GeneticAlgo:
     for chrom_index in mutation_indices:
       if chrom_index not in indices_best_fitness: #Lowers mutation probability a bit, but not a big deal for large samples 
         chrom = self.chroms[chrom_index]
-        added_weight = random.randint(-2, 3) / 10
+        added_weight = random.randint(-20, 30) / 1000
         mut_spot = random.randint(1, self.NUM_WEIGHTS_NEEDED - 1)
         chrom[mut_spot] += added_weight
 
@@ -358,13 +360,18 @@ class GeneticAlgo:
     return None
 
   def run_algo(self):
+    #Three opponents that make slightly different decisions, to avoid overfitting
+    #Fourth opponent is Minimax depth 4, original eval funct [1,1,0...0]
+    opponents = [[1.0, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], 
+                 [1.0, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 
+                 [1.0, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6]] 
     for generation in range(self.GENERATIONS):
-      self.chroms, indices_best_fitness = self.selection(generation)
-      print(self.chroms)
-      self.mutation(indices_best_fitness[:3])
+      self.chroms, indices_best_fitness = self.selection(generation, opponents)
+      #print(self.chroms)
+      self.mutation(indices_best_fitness[:5])
       self.recombination()
 
-    self.chroms, indices_best_fitness = self.selection(generation)
+    self.chroms, indices_best_fitness = self.selection(generation, opponents)
     print(f"TOP WEIGHTS: {self.chroms[0]}")  
     print(f"SECOND PLACE: {self.chroms[1]}")  
     print(f"THIRD PLACE: {self.chroms[2]}")  
