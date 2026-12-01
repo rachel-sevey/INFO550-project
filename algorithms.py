@@ -2,7 +2,6 @@
 This file will contain implementations of each algorithm/agent type.
 '''
 import random
-import sys
 import math
 import numpy as np
 import problems as prb
