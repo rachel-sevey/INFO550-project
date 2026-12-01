@@ -18,7 +18,9 @@ algorithm and one player uses another. If your problem is snake, you might show 
 #demoMancala.playGame()
 
 #Initial minimax algorithm vs random agent, no genetically-optimized evaluation function
-print("Initial Minimax (no optimized eval func) (bottom of board) playing against Random Agent (top of board)")
-demoMancala = prb.Game(prb.Mancala(), alg.Minimax(depth=3),alg.Human())
+
+print("Simple Minimax depth 3 (no optimized eval func) (bottom of board) playing against Optimized Minimax depth 3 (genetically-optimized evaluation function) (top of board)")
+demoMancala = prb.Game(prb.Mancala(), alg.Minimax(depth=3),alg.Minimax(depth=3, weights=[1.0, 0.4794, 0.1392, 0.5394, -0.2013, 0.4842, -0.0639, 0.3961, -0.1617]))
 demoMancala.playGame()
+
 
