@@ -4,8 +4,6 @@ This file will contain your the code for your problems.
 
 import numpy as np
 import cv2
-import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, FancyBboxPatch
 import random
 
 class Game:
