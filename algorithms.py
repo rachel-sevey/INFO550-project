@@ -85,7 +85,7 @@ class Minimax:
       self.weights = weights
 
     def __str__(self):
-      return f"Minimax (depth {self.end_depth})"
+      return f"Minimax (depth {self.end_depth}, weights {self.weights})"
     
     def getMove(self, problem):
       player_to_max = problem.turn #Figure out which side we're on (that we want to max)
@@ -252,8 +252,7 @@ class GeneticAlgo:
   def __init__(self, verbose=True):
     self.verbose = verbose
     self.POP_SIZE = 300
-    self.GENERATIONS = 30
-    self.MUTATION_PROB = 0.15 #Mutation happens after the bottom half is discarded, before recomb, so this rate is halved. 
+    self.GENERATIONS = 25
     self.X_MIN = -0.2
     self.X_MAX = 0.7
     self.BEST_FITNESS_HISTORY = []
@@ -268,14 +267,13 @@ class GeneticAlgo:
     self.chroms = chroms
 
 
-  def get_fitness(self, chrom, opponents):
+  def get_fitness(self, chrom):
     score = []
     games = 50
     tot_marbs_0 = 0
     tot_marbs_1 = 0
   
-    #opposing_players = [Minimax(depth=4), Minimax(depth=3, weights=opponents[0]), Minimax(depth=3, weights=opponents[1])]
-    opposing_players = [Minimax(depth=2)]
+    opposing_players = [Minimax(depth=3)]
     
     player_0 = Minimax(depth=2, weights=chrom)
     for player_1 in opposing_players:
@@ -299,10 +297,10 @@ class GeneticAlgo:
     games_won = score.count(0)
     return games_won + avg_marbs_won #Fitness depends on both, avg marbs won is a way to measure partial improvement
 
-  def selection(self, generation, opponents):
+  def selection(self, generation):
     fitness_scores = []
     for chrom in self.chroms:
-      fitness = self.get_fitness(chrom, opponents)
+      fitness = self.get_fitness(chrom)
       fitness_scores.append(fitness)
 
     #For graphing
@@ -333,23 +331,6 @@ class GeneticAlgo:
     self.chroms = parents + children
 
   def mutation(self, generation, indices_best_fitness):
-    print(indices_best_fitness) #No mutation on the best-performing chroms
-    print('\n\n')
-
-    #mutate_number = int(len(self.chroms) * self.MUTATION_PROB)
-    #mutation_indices = random.sample(range(len(self.chroms)), k = mutate_number)
-    #print("TO MUTATE:", mutation_indices)
-    #for chrom_index in mutation_indices:
-      #if chrom_index not in indices_best_fitness: #Lowers mutation probability a bit, but not a big deal for large samples
-    #chroms_copy = self.chroms.copy()
-    #chrom_count = len(self.chroms) - 1
-    #self.chroms.extend(chroms_copy)
-    #for chrom in self.chroms[chrom_count:]:
-      #chrom = self.chroms[chrom_index]
-    #  added_weight = random.randint(-20, 30) / 1000
-    #  mut_spot = random.randint(1, self.NUM_WEIGHTS_NEEDED - 1)
-    #  chrom[mut_spot] += added_weight
-
     mutants = [chrom.copy() for chrom in self.chroms]
     percent_done = generation / self.GENERATIONS
     for chrom in mutants:
@@ -373,30 +354,26 @@ class GeneticAlgo:
 
     plt.tight_layout()
     plt.savefig("Evol_fitness.jpg")
+    plt.savefig("Evol_fitness.svg")
     return None
 
   def run_algo(self):
-    #Three opponents that make slightly different decisions, to avoid overfitting
-    #Initial moves are random
-    #Fourth opponent is Minimax depth 4, original eval funct [1,1,0...0]
-    opponents = [[1.0, 0.05, 0.05, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], 
-                 [1.0, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], 
-                 [1.0, 0.1, 0.1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]] 
+
     for generation in range(self.GENERATIONS):
-      #opponents = random.sample(self.chroms, 3)
-      self.chroms, indices_best_fitness = self.selection(generation, opponents)
+      self.chroms, indices_best_fitness = self.selection(generation)
       #print(self.chroms)
       self.mutation(generation, indices_best_fitness[:10])
 
       self.recombination()
 
-    self.chroms, indices_best_fitness = self.selection(generation, opponents)
-    print(f"TOP WEIGHTS: {self.chroms[0]}")  
-    print(f"SECOND PLACE: {self.chroms[1]}")  
-    print(f"THIRD PLACE: {self.chroms[2]}")  
-    print(f"FOURTH PLACE: {self.chroms[3]}") 
-    print(f"FIFTH PLACE: {self.chroms[4]}") 
-    print(self.chroms)
+    self.chroms, indices_best_fitness = self.selection(generation)
+    print("TOP WEIGHTS: ")
+    print(self.chroms[0])
+    print(self.chroms[1])
+    print(self.chroms[2])
+    print(self.chroms[3])
+    print(self.chroms[4])
+    #print(self.chroms)
     self.graph_fitness()
     return None
 
